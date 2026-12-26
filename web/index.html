@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>LlamaDeck · llama.cpp 控制台</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/terrain.js" defer></script>
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell bar-inner">
+      <a class="brand" href="#dashboard"><img src="/mark.svg" alt="" width="34" height="38">LlamaDeck</a>
+      <nav aria-label="主导航">
+        <a href="#dashboard" data-page="dashboard"><i data-icon="grid"></i>控制台</a>
+        <a href="#config" data-page="config"><i data-icon="sliders"></i>启动参数</a>
+        <a href="#api" data-page="api"><i data-icon="cable"></i>本地 API</a>
+        <a href="#logs" data-page="logs"><i data-icon="terminal"></i>运行日志</a>
+      </nav>
+      <div class="tools">
+        <span class="online" id="connection" role="status"><b class="dot"></b><span>连接中</span></span>
+        <span class="divider"></span>
+        <button class="plain" data-action="theme" aria-label="切换主题" title="切换主题"><i data-icon="sun"></i></button>
+        <button class="plain" data-action="settings" aria-label="面板设置" title="面板设置"><i data-icon="settings"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="disconnected" class="banner error" hidden>暂时无法连接启动器，正在自动重连。请确认 Python 面板仍在运行。</div>
+    <noscript>请启用 JavaScript 以使用控制台。</noscript>
+    <div id="loading">正在连接本地启动器…</div>
+    <div id="workspace" hidden>
+      <section id="dashboard" class="view" aria-label="控制台" hidden>
+        <div class="hero">
+          <canvas id="terrain" aria-hidden="true"></canvas>
+          <div class="hero-inner">
+            <div class="hero-title"><h1>llama.cpp Server</h1><span class="badge" id="phase"><b class="dot"></b><span>未启动</span></span></div>
+            <div class="hero-meta">
+              <button class="model-link" data-action="choose"><i data-icon="cube"></i><span id="modelName">未选择模型</span><i data-icon="down"></i></button>
+              <span class="divider"></span>
+              <button class="address" data-action="copy-url" title="复制 API 地址"><i data-icon="globe"></i><span data-url></span><i data-icon="copy"></i></button>
+              <span class="uptime" hidden><i data-icon="clock"></i><span id="uptime"></span></span>
+            </div>
+            <div class="hero-buttons">
+              <button class="primary" data-power></button>
+              <button class="secondary" data-action="restart" hidden><i data-icon="restart"></i>重启</button>
+              <a class="btn secondary" href="#config"><i data-icon="sliders"></i>启动参数</a>
+            </div>
+          </div>
+        </div>
+        <div id="engineAlert" class="banner" hidden></div>
+        <section class="monitors" id="monitors" aria-label="硬件实时监控"></section>
+        <div class="overview">
+          <section class="panel chart" id="stats">
+            <div class="panel-head">
+              <h2><i data-icon="activity"></i>API 调用统计</h2>
+              <div class="segments" role="group" aria-label="统计周期" id="spans">
+                <button data-span="1h">1 小时</button><button data-span="24h" aria-pressed="true">24 小时</button><button data-span="7d">7 天</button>
+              </div>
+            </div>
+            <div class="totals" id="totals"></div>
+            <div class="plot" id="plot"><svg id="graph" role="img" aria-label="API 调用趋势"></svg><div id="tooltip" hidden></div></div>
+          </section>
+          <section class="panel quick">
+            <div class="panel-head">
+              <h2><i data-icon="sliders"></i>快速配置</h2>
+              <button class="text-link" data-action="save" id="quickSave" hidden>保存更改<i data-icon="check"></i></button>
+              <a class="text-link" href="#config" id="moreConfig">全部参数<i data-icon="right"></i></a>
+            </div>
+            <div id="quickRows"></div>
+          </section>
+        </div>
+        <section class="panel records">
+          <div class="panel-head"><h2><i data-icon="history"></i>最近调用</h2><a href="#api/history" class="text-link">查看全部<i data-icon="right"></i></a></div>
+          <div id="recent" class="table-wrap"></div>
+        </section>
+      </section>
+
+      <section id="config" class="view" hidden>
+        <div class="page-head">
+          <h1>启动参数</h1>
+          <div class="actions"><button class="secondary" data-action="reset"><i data-icon="reset"></i>恢复默认</button><button class="secondary" data-action="preview"><i data-icon="code"></i>命令预览</button></div>
+        </div>
+        <div class="panel form-panel">
+          <h2><i data-icon="cube"></i>模型与运行模式</h2>
+          <div class="fields" id="modelFields"></div>
+        </div>
+        <div class="config-grid">
+          <div class="panel form-panel"><h2><i data-icon="cpu"></i>推理性能</h2><div class="fields" id="inferenceFields"></div></div>
+          <div class="panel form-panel"><h2><i data-icon="memory"></i>加载与缓存</h2><div class="fields" id="cacheFields"></div></div>
+        </div>
+        <div class="panel form-panel"><h2><i data-icon="sliders"></i>采样参数</h2><div class="fields" id="samplingFields"></div></div>
+        <div class="savebar">
+          <span class="save-status"></span>
+          <div class="actions"><button class="secondary" data-action="save"><i data-icon="save"></i>保存配置</button><button class="primary" data-launch></button></div>
+        </div>
+      </section>
+
+      <section id="api" class="view" hidden>
+        <div class="page-head">
+          <h1>本地 API</h1>
+          <div class="actions"><button class="secondary" data-action="test"><i data-icon="cable"></i>测试连接</button><button class="primary" data-launch></button></div>
+        </div>
+        <div class="config-grid">
+          <div class="panel form-panel">
+            <h2><i data-icon="settings"></i>接口设置</h2>
+            <div class="fields" id="apiFields"></div>
+            <p class="hint" id="security"></p>
+            <div class="save-line"><span class="save-status"></span><button class="primary" data-action="save"><i data-icon="save"></i>保存配置</button></div>
+          </div>
+          <div class="panel endpoint">
+            <div class="panel-head"><h2><i data-icon="code"></i>接入信息</h2><span class="badge" id="apiStatus"></span></div>
+            <div class="entry"><span>Base URL</span><button class="text-copy" data-action="copy-url"><span data-url></span><i data-icon="copy"></i></button></div>
+            <div class="entry"><span>模型 ID</span><button class="text-copy" data-action="copy-id"><span id="apiModel"></span><i data-icon="copy"></i></button></div>
+            <div class="snippet-head"><label for="exampleType">调用示例</label><select id="exampleType"><option>Python</option><option>curl</option></select><button class="plain" title="复制代码" aria-label="复制代码" data-action="copy-code"><i data-icon="copy"></i></button></div>
+            <pre id="example"></pre><p id="exampleHelp" class="hint"></p>
+          </div>
+        </div>
+        <section class="panel records" id="history">
+          <div class="panel-head"><h2><i data-icon="history"></i>调用记录</h2><div class="segments" id="filter"><button aria-pressed="true" data-filter="all">全部</button><button data-filter="failed">仅失败</button></div></div>
+          <div class="table-wrap" id="calls"></div>
+          <div class="pagination"><span id="rowCount"></span><span class="spacer"></span><button class="plain" data-action="prev" aria-label="上一页"><i data-icon="left"></i></button><span id="page"></span><button class="plain" data-action="next" aria-label="下一页"><i data-icon="right"></i></button></div>
+        </section>
+        <p class="hint footnote">调用记录保留 30 天，仅统计通过鉴权的请求，不保存提示词与回复正文。Token 数和生成速度由服务返回，未提供时显示为 “—”。</p>
+      </section>
+
+      <section id="logs" class="view" hidden>
+        <div class="page-head"><h1>运行日志</h1><div class="actions"><button class="secondary" data-action="download"><i data-icon="download"></i>导出日志</button><button class="primary" data-power></button></div></div>
+        <section class="panel log-panel">
+          <div class="log-tools">
+            <div class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="搜索日志…" aria-label="搜索日志"></div>
+            <select id="level" aria-label="日志级别"><option value="">全部日志</option><option value="info">启动器</option><option value="server">推理服务</option><option value="warn">警告</option><option value="error">错误</option></select>
+            <span class="spacer"></span><label class="follow"><input id="follow" type="checkbox" checked>自动滚动</label>
+          </div>
+          <div id="console" role="log" tabindex="0"></div>
+          <div class="log-footer"><span id="lineCount"></span><span>最多保留最近 600 行</span></div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <div class="panel-head"><h2 id="modalTitle"></h2><button class="plain" data-action="close" aria-label="关闭"><i data-icon="x"></i></button></div>
+    <div id="modalBody"></div>
+    <div id="modalActions" class="actions"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
